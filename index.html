@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SYS://LOG" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>SYS://HABIT_TRACKER</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <style>
+    /* ======================== 赛博朋克纯自包含样式（零外部 CDN，国内秒开） ======================== */
+    :root {
+      --bg-deep: #08080e;
+      --bg-surface: rgba(14, 16, 28, 0.90);
+      --bg-inset: rgba(8, 10, 19, 0.92);
+      --cyan: #00f0ff;
+      --cyan-soft: rgba(0, 240, 255, 0.16);
+      --cyan-border: rgba(0, 240, 255, 0.28);
+      --magenta: #ff0055;
+      --magenta-soft: rgba(255, 0, 85, 0.18);
+      --magenta-border: rgba(255, 0, 85, 0.38);
+      --purple: #b400ff;
+      --purple-soft: rgba(180, 0, 255, 0.16);
+      --amber: #ffb800;
+      --amber-soft: rgba(255, 184, 0, 0.14);
+      --text-main: #e4f1ff;
+      --text-sub: #9fb0cc;
+      --text-muted: #6c7a96;
+      --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(180, 0, 255, 0.13), transparent 40%),
+        radial-gradient(circle at 85% 18%, rgba(0, 240, 255, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(255, 0, 85, 0.09), transparent 42%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      background-attachment: fixed;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 微弱 CRT 扫描线 */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.16) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      opacity: 0.38;
+    }
+
+    /* 切角卡片 */
+    .cyber-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--cyan-border);
+      clip-path: polygon(
+        0 12px, 12px 0,
+        100% 0, 100% calc(100% - 12px),
+        calc(100% - 12px) 100%, 0 100%
+      );
+      box-shadow: inset 0 0 22px rgba(0, 240, 255, 0.04);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .cyber-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 14px;
+      height: 14px;
+      border-top: 2px solid var(--cyan);
+      border-left: 2px solid var(--cyan);
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    .cyber-card-magenta {
+      border-color: var(--magenta-border);
+      box-shadow: inset 0 0 22px rgba(255, 0, 85, 0.05);
+    }
+
+    .cyber-card-magenta::before {
+      border-color: var(--magenta);
+    }
+
+    /* 切角按钮 */
+    .cyber-btn {
+      position: relative;
+      clip-path: polygon(
+        0 8px, 8px 0,
+        100% 0, 100% calc(100% - 8px),
+        calc(100% - 8px) 100%, 0 100%
+      );
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .cyber-btn:active {
+      transform: scale(0.97);
+    }
+
+    .cyber-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    /* 主容器（含 iPhone 刘海和底部安全区） */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 12px calc(56px + env(safe-area-inset-bottom)) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 20px 20px 64px 20px;
+        gap: 18px;
+      }
+    }
+
+    /* 微信/QQ 内置浏览器引导条 */
+    .inapp-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255, 184, 0, 0.12);
+      border: 1px solid rgba(255, 184, 0, 0.45);
+      color: #ffe399;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* 顶部状态栏 */
+    .topbar {
+      padding: 11px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      flex-shrink: 0;
+      animation: pulse-neon 1.8s infinite ease-in-out;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #67f5ff;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+    }
+
+    .brand-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-clock {
+      color: #bceeff;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-width: 1px;
+      border-style: solid;
+      background: transparent;
+    }
+
+    .btn-amber { border-color: rgba(255, 184, 0, 0.5); background: var(--amber-soft); color: #ffd970; }
+    .btn-purple { border-color: rgba(180, 0, 255, 0.5); background: var(--purple-soft); color: #e2a8ff; }
+    .btn-magenta { border-color: rgba(255, 0, 85, 0.55); background: var(--magenta-soft); color: #ff99bb; }
+    .btn-cyan { border-color: rgba(0, 240, 255, 0.45); background: var(--cyan-soft); color: #bdf8ff; }
+    .btn-ghost { border-color: rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.7); color: #cbd5e1; }
+
+    /* HUD 5 项统计网格 */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .hud-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .hud-item {
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 76px;
+    }
+
+    .hud-item.span-full-mobile {
+      grid-column: span 2;
+    }
+
+    @media (min-width: 640px) {
+      .hud-item.span-full-mobile {
+        grid-column: span 1;
+      }
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hud-val-row {
+      margin-top: 6px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .hud-num {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .hud-num-md {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .hud-num-sm {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .hud-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .c-cyan { color: #67f5ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
+    .c-purple { color: #d896ff; text-shadow: 0 0 10px rgba(180, 0, 255, 0.5); }
+    .c-magenta { color: #ff5c93; text-shadow: 0 0 10px rgba(255, 0, 85, 0.5); }
+
+    /* 双栏响应式区 */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 900px) {
+      .two-col-7-5 {
+        grid-template-columns: 7fr 5fr;
+      }
+      .two-col-6-6 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #7ef7ff;
+    }
+
+    .panel-title-magenta {
+      color: #ff85ad;
+    }
+
+    /* 主打卡按钮 */
+    .btn-primary-log {
+      width: 100%;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.20), rgba(180, 0, 255, 0.22) 55%, rgba(255, 0, 85, 0.24));
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28), inset 0 0 18px rgba(0, 240, 255, 0.14);
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.72);
+    }
+
+    .btn-primary-log:hover {
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.45), 0 0 12px rgba(255, 0, 85, 0.25), inset 0 0 24px rgba(0, 240, 255, 0.22);
+    }
+
+    .btn-primary-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+
+    .btn-primary-sub {
+      font-size: 11px;
+      color: rgba(214, 248, 255, 0.82);
+    }
+
+    /* 标签芯片与表单输入 */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag-chip {
+      padding: 5px 10px;
+      font-size: 11px;
+      border: 1px solid rgba(0, 240, 255, 0.26);
+      background: rgba(0, 240, 255, 0.07);
+      color: #a9d8e6;
+      transition: all 0.15s ease;
+    }
+
+    .tag-chip.active {
+      border-color: var(--magenta);
+      background: rgba(255, 0, 85, 0.24);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 0, 85, 0.35);
+    }
+
+    .draft-inputs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .draft-inputs {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    .cyber-input {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 13px;
+      background: var(--bg-inset);
+      border: 1px solid rgba(0, 240, 255, 0.26);
+      color: var(--text-main);
+      outline: none;
+      border-radius: 0;
+    }
+
+    .cyber-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.22);
+    }
+
+    .dur-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 计时器模块 */
+    .timer-box {
+      padding: 18px 12px;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 0, 85, 0.22);
+    }
+
+    .timer-digits {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 0, 85, 0.6);
+    }
+
+    .timer-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .timer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-lg {
+      padding: 13px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border-width: 1px;
+      border-style: solid;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-sub);
+      text-transform: uppercase;
+    }
+
+    .badge-running {
+      border-color: rgba(255, 0, 85, 0.7);
+      background: rgba(255, 0, 85, 0.2);
+      color: #ffb3cc;
+      animation: pulse-neon 1.2s infinite ease-in-out;
+    }
+
+    .badge-paused {
+      border-color: rgba(255, 184, 0, 0.65);
+      background: rgba(255, 184, 0, 0.16);
+      color: #ffe08a;
+    }
+
+    /* 热力图 */
+    .heatmap-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .heatmap-grid {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(7, 1fr);
+      gap: 4px;
+      min-width: max-content;
+    }
+
+    .hm-cell {
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .hm-cell:hover { transform: scale(1.22); }
+    .hm-cell.today { outline: 1px solid rgba(255, 255, 255, 0.85); }
+    .hm-cell.future { opacity: 0.24; }
+
+    .hm-0 { background: #151726; border: 1px solid rgba(255, 255, 255, 0.05); }
+    .hm-1 { background: #0c4d5e; border: 1px solid rgba(0, 240, 255, 0.35); }
+    .hm-2 { background: #00d9ea; border: 1px solid #6df8ff; box-shadow: 0 0 6px rgba(0, 240, 255, 0.55); }
+    .hm-3 { background: #b400ff; border: 1px solid #d975ff; box-shadow: 0 0 8px rgba(180, 0, 255, 0.65); }
+    .hm-4 { background: #ff0055; border: 1px solid #ff6699; box-shadow: 0 0 10px rgba(255, 0, 85, 0.8); }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .legend-box {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+
+    .meta-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-sub);
+      min-height: 18px;
+    }
+
+    /* 图表切换与画布 */
+    .tab-group {
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+    }
+
+    .chart-tab {
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .chart-tab.active {
+      background: rgba(0, 240, 255, 0.24);
+      color: #c4fbff;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 184px;
+    }
+
+    /* 终端日志列表 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .filter-bar {
+        width: auto;
+      }
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .log-item {
+      background: rgba(11, 13, 23, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      padding: 11px 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .log-item:hover {
+      border-color: rgba(0, 240, 255, 0.45);
+    }
+
+    .log-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .log-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+    }
+
+    .pill-dur {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: #a6f7ff;
+    }
+
+    .pill-gap {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: rgba(180, 0, 255, 0.12);
+      border: 1px solid rgba(180, 0, 255, 0.32);
+      color: #e4b5ff;
+    }
+
+    .pill-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      background: rgba(255, 0, 85, 0.12);
+      border: 1px solid rgba(255, 0, 85, 0.36);
+      color: #ffadc8;
+    }
+
+    .log-note {
+      margin-top: 8px;
+      padding-left: 9px;
+      border-left: 2px solid rgba(0, 240, 255, 0.45);
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+
+    .log-ops {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      padding: 4px 8px;
+      font-size: 11px;
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      background: transparent;
+      color: #8cf6ff;
+    }
+
+    .btn-mini-del {
+      border-color: rgba(255, 0, 85, 0.35);
+      color: #ff8fb3;
+    }
+
+    /* 弹窗与全屏遮罩 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(4, 5, 10, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .config-block {
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .config-danger {
+      border-color: rgba(255, 0, 85, 0.32);
+      background: rgba(56, 8, 24, 0.28);
+    }
+
+    /* 老板键伪装终端 */
+    .boss-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: #07090f;
+      color: rgba(52, 211, 153, 0.92);
+      padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)) 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .boss-inner {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* PIN 解锁层 */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 52;
+      background: rgba(7, 7, 13, 0.97);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 310px;
+      padding: 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      padding: 6px 0;
+    }
+
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 240, 255, 0.65);
+      transition: all 0.15s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .pin-key {
+      padding: 14px 0;
+      font-size: 18px;
+      font-weight: 700;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      background: rgba(15, 19, 34, 0.92);
+      color: #d6f8ff;
+    }
+
+    /* 模糊隐藏 */
+    .is-blurred {
+      filter: blur(10px);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: 92%;
+      max-width: 420px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 10px 14px;
+      font-size: 12px;
+      border: 1px solid var(--cyan);
+      background: rgba(8, 21, 29, 0.95);
+      color: #d1fbff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-magenta {
+      border-color: var(--magenta);
+      background: rgba(29, 10, 20, 0.95);
+      color: #ffc2d6;
+    }
+
+    .toast-amber {
+      border-color: var(--amber);
+      background: rgba(29, 22, 8, 0.95);
+      color: #ffe399;
+    }
+
+    /* 动效 */
+    @keyframes glitch-hit {
+      0% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
+      20% { transform: translate(-3px, 1px) skew(-2deg); filter: hue-rotate(25deg); box-shadow: 4px 0 0 var(--magenta), -4px 0 0 var(--cyan); }
+      45% { transform: translate(3px, -1px) skew(2deg); filter: hue-rotate(-25deg); box-shadow: -3px 0 0 var(--magenta), 3px 0 0 var(--cyan); }
+      70% { transform: translate(-2px, 0) skew(-1deg); }
+      100% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
+    }
+
+    .glitch-active { animation: glitch-hit 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+
+    @keyframes shake-err {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .shake-error { animation: shake-err 0.34s ease; }
+
+    @keyframes pulse-neon {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--cyan); }
+      50% { opacity: 0.45; box-shadow: 0 0 2px var(--cyan); }
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090a12; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.3); }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- 老板键伪装界面 -->
+  <div id="boss-overlay" class="boss-overlay hidden">
+    <div class="boss-inner">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(52,211,153,0.3);padding-bottom:12px;margin-bottom:16px;gap:8px;flex-wrap:wrap;">
+        <div style="font-size:12px;letter-spacing:0.06em;">● SYS://DIAGNOSTIC_MONITOR :: KERNEL_NODE_04</div>
+        <button id="boss-restore-btn" type="button" style="font-size:11px;padding:6px 10px;border:1px solid rgba(52,211,153,0.45);background:rgba(52,211,153,0.1);color:#6ee7b7;">
+          [ RESUME SESSION ]
+        </button>
+      </div>
+      <div style="font-size:12px;line-height:1.8;opacity:0.88;">
+        <div>[INFO] 00:01:02 Mounting local encrypted volume /dev/nvme0n1p3 ... OK</div>
+        <div>[INFO] 00:01:04 CPU_LOAD: 11.4% | MEM_USED: 4.18 GB / 16.00 GB | TEMP: 44°C</div>
+        <div>[INFO] 00:01:07 Network interface eth0 link up (1000Mbps full-duplex)</div>
+        <div>[INFO] 00:01:10 Local cache integrity checksum verified (SHA256 match)</div>
+        <div>[WAIT] Daemon standby mode active. Tap [ RESUME SESSION ] or press ESC to return.</div>
+      </div>
+    </div>
+    <div class="boss-inner" style="display:flex;justify-content:space-between;font-size:11px;opacity:0.55;border-top:1px solid rgba(52,211,153,0.2);padding-top:10px;">
+      <span>LOCAL_ONLY // ZERO_TELEMETRY</span>
+      <span id="boss-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <!-- PIN 隐私锁解锁层 -->
+  <div id="pin-lock-overlay" class="pin-overlay hidden">
+    <div id="pin-card" class="cyber-card pin-card">
+      <div>
+        <div style="font-size:10px;letter-spacing:0.24em;color:#67f5ff;text-transform:uppercase;">Vault Locked</div>
+        <h2 style="margin:6px 0 4px;font-size:17px;letter-spacing:0.08em;" class="c-cyan">SYS://AUTH_REQUIRED</h2>
+        <div id="pin-hint" style="font-size:12px;color:#94a3b8;">请输入 4 位数字 PIN 码解锁本地数据</div>
+      </div>
+
+      <div id="pin-dots" class="pin-dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <div class="pin-pad">
+        <button type="button" data-pin="1" class="pin-key cyber-btn">1</button>
+        <button type="button" data-pin="2" class="pin-key cyber-btn">2</button>
+        <button type="button" data-pin="3" class="pin-key cyber-btn">3</button>
+        <button type="button" data-pin="4" class="pin-key cyber-btn">4</button>
+        <button type="button" data-pin="5" class="pin-key cyber-btn">5</button>
+        <button type="button" data-pin="6" class="pin-key cyber-btn">6</button>
+        <button type="button" data-pin="7" class="pin-key cyber-btn">7</button>
+        <button type="button" data-pin="8" class="pin-key cyber-btn">8</button>
+        <button type="button" data-pin="9" class="pin-key cyber-btn">9</button>
+        <button type="button" id="pin-clear-btn" class="pin-key cyber-btn" style="font-size:12px;color:#94a3b8;">CLR</button>
+        <button type="button" data-pin="0" class="pin-key cyber-btn">0</button>
+        <button type="button" id="pin-del-btn" class="pin-key cyber-btn" style="font-size:12px;color:#ff8fb3;border-color:rgba(255,0,85,0.4);">DEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主应用界面 -->
+  <div id="app-shell" class="app-shell">
+    <!-- 微信/QQ 内置浏览器提醒条 -->
+    <div id="inapp-banner" class="inapp-banner hidden">
+      <span>提示：检测到正在微信/QQ内打开。建议点击右上角 <b>···</b> 选择「在默认浏览器打开」，可添加到手机桌面且数据更持久。</span>
+      <button id="btn-dismiss-inapp" type="button" style="border:none;background:transparent;color:#ffe399;font-size:14px;padding:4px 6px;">✕</button>
+    </div>
+
+    <!-- 顶部状态栏 -->
+    <header class="cyber-card topbar">
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <div>
+          <h1 class="brand-title">SYS://HABIT_TRACKER</h1>
+          <div class="brand-sub">
+            <span>LOCAL_VAULT</span>
+            <span style="opacity:0.45;">|</span>
+            <span id="live-clock" class="brand-clock">----/--/-- --:--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-boss-key" type="button" class="cyber-btn btn-sm btn-amber" title="老板键伪装 (B / Esc)">[ 伪装 ]</button>
+        <button id="btn-blur-toggle" type="button" class="cyber-btn btn-sm btn-purple">模糊</button>
+        <button id="btn-lock-now" type="button" class="cyber-btn btn-sm btn-magenta hidden">锁定</button>
+        <button id="btn-open-settings" type="button" class="cyber-btn btn-sm btn-cyan">设置</button>
+      </div>
+    </header>
+
+    <!-- 顶部 HUD 数据面板 -->
+    <section class="hud-grid" aria-label="统计数据面板">
+      <div class="cyber-card hud-item">
+        <span class="hud-label">TODAY / 今日</span>
+        <div class="hud-val-row">
+          <span id="hud-today" class="sensitive-val hud-num c-cyan">0</span>
+          <span class="hud-unit">次</span>
+        </div>
+      </div>
+
+      <div class="cyber-card hud-item">
+        <span class="hud-label">WEEK / 本周</span>
+        <div class="hud-val-row">
+          <span id="hud-week" class="sensitive-val hud-num c-purple">0</span>
+          <span class="hud-unit">次</span>
+        </div>
+      </div>
+
+      <div class="cyber-card hud-item">
+        <span class="hud-label">MONTH / 本月</span>
+        <div class="hud-val-row">
+          <span id="hud-month" class="sensitive-val hud-num c-magenta">0</span>
+          <span class="hud-unit">次</span>
+        </div>
+      </div>
+
+      <div class="cyber-card hud-item">
+        <span class="hud-label">TOTAL / 累计时长</span>
+        <div class="hud-val-row">
+          <span id="hud-duration" class="sensitive-val hud-num-md c-cyan">0m</span>
+        </div>
+      </div>
+
+      <div class="cyber-card cyber-card-magenta hud-item span-full-mobile">
+        <span class="hud-label" style="color:#ff99bb;">SINCE LAST / 距上次</span>
+        <div class="hud-val-row">
+          <span id="hud-since-last" class="sensitive-val hud-num-sm c-magenta">--</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心操作区：快速打卡 + 计时器 -->
+    <section class="two-col two-col-7-5">
+      <!-- 快速记录 -->
+      <div class="cyber-card panel">
+        <div class="panel-head">
+          <div class="panel-title">&gt;_ QUICK_DISPATCH // 快速记录</div>
+          <button id="btn-open-manual" type="button" class="cyber-btn btn-sm btn-cyan">+ 手动补录</button>
+        </div>
+
+        <button id="btn-quick-log" type="button" class="cyber-btn btn-primary-log">
+          <span class="btn-primary-title">[ +1 LOG EVENT ]</span>
+          <span class="btn-primary-sub">点击立即记录当前精确时间（下方标签/备注可选）</span>
+        </button>
+
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);">
+            <span>状态标签（可选，点击多选）</span>
+            <button id="btn-clear-draft" type="button" style="border:none;background:transparent;color:#7a8ba8;font-size:11px;">重置</button>
+          </div>
+          <div id="quick-tags" class="chip-wrap"></div>
+          <div class="draft-inputs">
+            <input id="quick-note" type="text" maxlength="80" placeholder="可选备注（如：深夜、刷手机后...）" class="cyber-input" />
+            <div class="dur-input-wrap">
+              <input id="quick-duration" type="number" min="0" max="600" step="1" placeholder="时长(分)" class="cyber-input" />
+              <span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">min</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 计时器模式 -->
+      <div class="cyber-card cyber-card-magenta panel" style="justify-content:space-between;">
+        <div class="panel-head">
+          <div class="panel-title panel-title-magenta">&gt;_ SESSION_TIMER // 计时模式</div>
+          <span id="timer-status-badge" class="badge">IDLE</span>
+        </div>
+
+        <div class="timer-box">
+          <div id="timer-display" class="timer-digits">00:00:00</div>
+          <div id="timer-subtext" class="timer-sub">启动后自动追踪本次持续时长，结束后一键写入日志</div>
+        </div>
+
+        <div class="timer-actions">
+          <button id="btn-timer-toggle" type="button" class="cyber-btn btn-lg btn-magenta">START 计时</button>
+          <button id="btn-timer-finish" type="button" disabled class="cyber-btn btn-lg btn-cyan">STOP &amp; 记录</button>
+        </div>
+
+        <button id="btn-timer-reset" type="button" class="hidden" style="width:100%;padding:7px;font-size:11px;background:transparent;border:1px dashed rgba(148,163,184,0.35);color:#94a3b8;">
+          取消本次计时（不保存）
+        </button>
+      </div>
+    </section>
+
+    <!-- 可视化分析区：热力图 + 柱状图 -->
+    <section class="two-col two-col-6-6">
+      <div class="cyber-card panel">
+        <div class="panel-head">
+          <div class="panel-title">&gt;_ SIGNAL_HEATMAP // 近 16 周热力图</div>
+          <div class="legend-row">
+            <span>少</span>
+            <span class="legend-box hm-0"></span>
+            <span class="legend-box hm-1"></span>
+            <span class="legend-box hm-2"></span>
+            <span class="legend-box hm-3"></span>
+            <span class="legend-box hm-4"></span>
+            <span>多</span>
+          </div>
+        </div>
+
+        <div class="heatmap-scroll">
+          <div id="heatmap-grid" class="sensitive-val heatmap-grid"></div>
+        </div>
+
+        <div id="heatmap-tooltip" class="meta-footer">
+          <span>点击或悬停格子查看当日统计</span>
+          <span id="heatmap-active-days" style="color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div class="cyber-card panel">
+        <div class="panel-head">
+          <div class="panel-title">&gt;_ FREQUENCY_RADAR // 频率分析</div>
+          <div class="tab-group">
+            <button type="button" data-chart-mode="7d" class="chart-tab active">近7天</button>
+            <button type="button" data-chart-mode="30d" class="chart-tab">近30天</button>
+            <button type="button" data-chart-mode="24h" class="chart-tab">24H时段</button>
+          </div>
+        </div>
+
+        <div id="chart-container" class="sensitive-val chart-box"></div>
+
+        <div id="chart-summary" class="meta-footer">
+          <span>暂无数据</span>
+          <span id="chart-peak" style="color:#ff8fb3;"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 终端日志列表 -->
+    <section class="cyber-card panel">
+      <div class="panel-head" style="border-bottom:1px solid rgba(0,240,255,0.16);padding-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="panel-title">&gt;_ TERMINAL_LOG // 历史记录</span>
+          <span id="log-count-badge" class="badge" style="border-color:rgba(0,240,255,0.35);color:#8df6ff;">0 RECORDS</span>
+        </div>
+        <div class="filter-bar">
+          <select id="filter-tag" class="cyber-input" style="padding:6px 9px;font-size:12px;width:auto;min-width:105px;">
+            <option value="">全部标签</option>
+          </select>
+          <input id="filter-search" type="text" placeholder="搜索备注/日期..." class="cyber-input" style="padding:6px 9px;font-size:12px;" />
+        </div>
+      </div>
+
+      <div id="log-list" class="sensitive-val log-list"></div>
+    </section>
+  </div>
+
+  <!-- 手动补录 / 编辑记录弹窗 -->
+  <div id="record-modal" class="overlay hidden">
+    <div class="cyber-card modal-box">
+      <div class="panel-head" style="border-bottom:1px solid rgba(0,240,255,0.18);padding-bottom:10px;">
+        <div id="modal-title" class="panel-title">&gt;_ MANUAL_ENTRY // 手动补录</div>
+        <button id="btn-close-modal" type="button" style="border:none;background:transparent;color:#94a3b8;font-size:16px;padding:2px 6px;">✕</button>
+      </div>
+
+      <form id="record-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="edit-record-id" value="" />
+
+        <div class="grid-2">
+          <div>
+            <label class="form-label" for="input-date">日期 (YYYY-MM-DD)</label>
+            <input id="input-date" type="date" required class="cyber-input" />
+          </div>
+          <div>
+            <label class="form-label" for="input-time">精确时刻 (HH:mm:ss)</label>
+            <input id="input-time" type="time" step="1" required class="cyber-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="input-duration">持续时长（分钟，可留空）</label>
+          <input id="input-duration" type="number" min="0" max="600" step="1" placeholder="例如：15" class="cyber-input" />
+        </div>
+
+        <div>
+          <span class="form-label">状态标签（可多选）</span>
+          <div id="modal-tags" class="chip-wrap"></div>
+        </div>
+
+        <div>
+          <label class="form-label" for="input-note">备注（可选）</label>
+          <input id="input-note" type="text" maxlength="100" placeholder="记录当时的状态或触发因素..." class="cyber-input" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+          <button id="btn-cancel-modal" type="button" class="cyber-btn btn-sm btn-ghost">取消</button>
+          <button type="submit" class="cyber-btn btn-sm btn-cyan" style="padding:8px 18px;">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 设置弹窗（PIN 锁 + JSON 备份） -->
+  <div id="settings-modal" class="overlay hidden">
+    <div class="cyber-card modal-box">
+      <div class="panel-head" style="border-bottom:1px solid rgba(0,240,255,0.18);padding-bottom:10px;">
+        <div class="panel-title">&gt;_ VAULT_CONFIG // 隐私与备份</div>
+        <button id="btn-close-settings" type="button" style="border:none;background:transparent;color:#94a3b8;font-size:16px;padding:2px 6px;">✕</button>
+      </div>
+
+      <div class="config-block">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#b8f9ff;">PIN 码隐私锁（4位数字）</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">开启后进入页面需输入密码解锁</div>
+          </div>
+          <input id="toggle-pin-lock" type="checkbox" style="width:18px;height:18px;accent-color:#ff0055;" />
+        </div>
+
+        <div id="pin-setup-box" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
+          <div style="display:flex;gap:8px;">
+            <input id="input-new-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}"
+              placeholder="输入 4 位数字" class="cyber-input" style="letter-spacing:0.35em;" />
+            <button id="btn-save-pin" type="button" class="cyber-btn btn-sm btn-magenta" style="flex-shrink:0;">设置 PIN</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-sub);cursor:pointer;">
+            <input id="toggle-auto-lock" type="checkbox" style="accent-color:#00f0ff;" />
+            <span>切后台/切标签页后自动锁定</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="config-block">
+        <div style="font-size:12px;font-weight:700;color:#b8f9ff;">本地数据备份（JSON）</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.5;">
+          所有记录仅存储在你当前手机/电脑浏览器本地，零云端上传，分享网址给朋友也完全各自独立。
+        </div>
+        <div class="grid-2">
+          <button id="btn-export-json" type="button" class="cyber-btn btn-sm btn-cyan" style="padding:9px;">导出 JSON 备份</button>
+          <button id="btn-import-trigger" type="button" class="cyber-btn btn-sm btn-purple" style="padding:9px;">导入 JSON 恢复</button>
+          <input id="input-import-file" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+
+      <div class="config-block config-danger">
+        <div style="font-size:12px;font-weight:700;color:#ff8fb3;">危险操作</div>
+        <button id="btn-wipe-all" type="button" class="cyber-btn btn-sm btn-magenta" style="width:100%;padding:9px;">清空全部本地记录</button>
+      </div>
+
+      <div style="font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;">
+        <span>快捷键：B 或 Esc 一键伪装</span>
+        <span>PWA // OFFLINE_READY</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 反馈容器 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ======================== 常量与状态 ======================== */
+      const STORAGE_KEY = 'sys_habit_tracker_records_v1';
+      const CONFIG_KEY = 'sys_habit_tracker_config_v1';
+      const TIMER_KEY = 'sys_habit_tracker_timer_v1';
+      const DEFAULT_TAGS = ['压力', '无聊', '深夜', '精力过剩', '放松', '情绪波动'];
+
+      let records = [];
+      let config = { pinEnabled: false, pinHash: '', autoLockOnHide: false };
+      let timerState = { running: false, startTimestamp: null, accumulatedMs: 0 };
+
+      let quickSelectedTags = new Set();
+      let modalSelectedTags = new Set();
+      let currentChartMode = '7d';
+      let isUnlocked = true;
+      let isBossMode = false;
+      let isBlurMode = false;
+      let pinInputBuffer = '';
+
+      const $ = (id) => document.getElementById(id);
+
+      /* ======================== 工具函数 ======================== */
+      function hashPin(pin) {
+        let h = 2166136261;
+        const salted = `CYBER_VAULT::${pin}::9421`;
+        for (let i = 0; i < salted.length; i++) {
+          h ^= salted.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16);
+      }
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+
+      function formatDateTime(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      }
+
+      function formatDateKey(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function formatTimePart(ts) {
+        const d = new Date(ts);
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      }
+
+      function formatInterval(ms, includeSeconds = false) {
+        if (ms < 0) ms = 0;
+        const totalSec = Math.floor(ms / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        if (days > 0) return `${days}d ${hours}h ${mins}m`;
+        if (hours > 0) return `${hours}h ${mins}m`;
+        if (includeSeconds) return `${mins}m ${secs}s`;
+        return `${mins}m`;
+      }
+
+      function formatTotalMinutes(totalMins) {
+        const m = Math.round(totalMins || 0);
+        if (m < 60) return `${m}m`;
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type = 'cyan') {
+        const container = $('toast-container');
+        const el = document.createElement('div');
+        el.className = `cyber-btn toast ${type === 'magenta' ? 'toast-magenta' : type === 'amber' ? 'toast-amber' : ''}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 2500);
+      }
+
+      /* ======================== 存储层 ======================== */
+      function sortRecords() {
+        records.sort((a, b) => b.timestamp - a.timestamp);
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) records = parsed.filter(r => r && typeof r.timestamp === 'number');
+          }
+        } catch { records = []; }
+
+        try {
+          const rawCfg = localStorage.getItem(CONFIG_KEY);
+          if (rawCfg) config = { ...config, ...JSON.parse(rawCfg) };
+        } catch {}
+
+        try {
+          const rawTimer = localStorage.getItem(TIMER_KEY);
+          if (rawTimer) timerState = { ...timerState, ...JSON.parse(rawTimer) };
+        } catch {}
+
+        sortRecords();
+      }
+
+      function saveRecords() {
+        sortRecords();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+
+      const saveConfig = () => localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      const saveTimerState = () => localStorage.setItem(TIMER_KEY, JSON.stringify(timerState));
+
+      /* ======================== HUD 统计 ======================== */
+      function renderHUD() {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const dow = now.getDay();
+        const diffMon = dow === 0 ? 6 : dow - 1;
+        const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffMon).getTime();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+        let todayCount = 0, weekCount = 0, monthCount = 0, totalMinutes = 0;
+        for (const r of records) {
+          if (r.timestamp >= todayStart) todayCount++;
+          if (r.timestamp >= weekStart) weekCount++;
+          if (r.timestamp >= monthStart) monthCount++;
+          if (typeof r.duration === 'number' && r.duration > 0) totalMinutes += r.duration;
+        }
+
+        $('hud-today').textContent = todayCount;
+        $('hud-week').textContent = weekCount;
+        $('hud-month').textContent = monthCount;
+        $('hud-duration').textContent = formatTotalMinutes(totalMinutes);
+        updateSinceLast();
+      }
+
+      function updateSinceLast() {
+        if (!records.length) {
+          $('hud-since-last').textContent = '--';
+          return;
+        }
+        const diff = Date.now() - records[0].timestamp;
+        $('hud-since-last').textContent = diff >= 0 ? formatInterval(diff, true) : '未来记录';
+      }
+
+      /* ======================== 热力图 ======================== */
+      function renderHeatmap() {
+        const grid = $('heatmap-grid');
+        grid.innerHTML = '';
+        const dayCounts = {};
+        for (const r of records) {
+          const k = formatDateKey(r.timestamp);
+          dayCounts[k] = (dayCounts[k] || 0) + 1;
+        }
+
+        const today = new Date();
+        const todayKey = formatDateKey(today.getTime());
+        const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const dow = end.getDay();
+        end.setDate(end.getDate() + (dow === 0 ? 0 : 7 - dow));
+
+        const totalDays = 16 * 7;
+        const start = new Date(end);
+        start.setDate(end.getDate() - totalDays + 1);
+
+        let activeDays = 0;
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < totalDays; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const key = formatDateKey(d.getTime());
+          const count = dayCounts[key] || 0;
+          const isFuture = d.getTime() > today.getTime();
+          if (count > 0) activeDays++;
+
+          const lvl = count === 0 ? 'hm-0' : count === 1 ? 'hm-1' : count === 2 ? 'hm-2' : count === 3 ? 'hm-3' : 'hm-4';
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `hm-cell ${lvl} ${isFuture ? 'future' : ''} ${key === todayKey ? 'today' : ''}`;
+          cell.setAttribute('aria-label', `${key}: ${count}次`);
+
+          const inspect = () => {
+            $('heatmap-tooltip').firstElementChild.textContent = `${key} :: 记录 ${count} 次${key === todayKey ? ' (TODAY)' : ''}`;
+          };
+          cell.addEventListener('mouseenter', inspect);
+          cell.addEventListener('click', inspect);
+          frag.appendChild(cell);
+        }
+
+        grid.appendChild(frag);
+        $('heatmap-active-days').textContent = `活跃 ${activeDays} 天`;
+      }
+
+      /* ======================== 霓虹 SVG 柱状图 ======================== */
+      function renderChart() {
+        const container = $('chart-container');
+        const now = new Date();
+        let labels = [], values = [], summaryText = '', peakText = '';
+
+        if (currentChartMode === '7d' || currentChartMode === '30d') {
+          const days = currentChartMode === '7d' ? 7 : 30;
+          const map = {};
+          for (let i = days - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            const key = formatDateKey(d.getTime());
+            map[key] = 0;
+            labels.push({
+              key,
+              short: days === 7 ? `${d.getMonth() + 1}/${d.getDate()}` : (i % 5 === 0 || i === 0 ? `${d.getMonth() + 1}/${d.getDate()}` : '')
+            });
+          }
+          for (const r of records) {
+            const k = formatDateKey(r.timestamp);
+            if (Object.prototype.hasOwnProperty.call(map, k)) map[k]++;
+          }
+          values = labels.map(l => map[l.key]);
+          const sum = values.reduce((a, b) => a + b, 0);
+          const maxV = Math.max(...values, 0);
+          summaryText = `近 ${days} 天共 ${sum} 次 · 日均 ${(sum / days).toFixed(2)} 次`;
+          if (maxV > 0) peakText = `峰值: ${labels[values.indexOf(maxV)].key} (${maxV}次)`;
+        } else {
+          const hours = new Array(24).fill(0);
+          for (const r of records) hours[new Date(r.timestamp).getHours()]++;
+          labels = hours.map((_, h) => ({ key: `${pad2(h)}:00-${pad2(h)}:59`, short: h % 4 === 0 ? `${pad2(h)}h` : '' }));
+          values = hours;
+          const sum = values.reduce((a, b) => a + b, 0);
+          const maxV = Math.max(...values, 0);
+          summaryText = `全历史 ${sum} 次记录的 24H 分布`;
+          if (maxV > 0) peakText = `高发时段: ${pad2(values.indexOf(maxV))}:00 (${maxV}次)`;
+        }
+
+        const maxVal = Math.max(...values, 1);
+        const w = 520, h = 180, padL = 24, padR = 10, padT = 18, padB = 26;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const barSlot = plotW / values.length;
+        const barW = Math.max(4, barSlot * (values.length > 20 ? 0.62 : 0.54));
+
+        let gridLines = '';
+        for (let g = 0; g <= 3; g++) {
+          const y = padT + (plotH / 3) * g;
+          const tickVal = Math.round(maxVal - (maxVal / 3) * g);
+          gridLines += `
+            <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(0,240,255,0.11)" stroke-dasharray="3 3" />
+            <text x="${padL - 5}" y="${y + 3}" text-anchor="end" fill="#64748b" font-size="9">${tickVal}</text>
+          `;
+        }
+
+        const peakValue = Math.max(...values, 0);
+        let bars = '';
+        values.forEach((v, i) => {
+          const barH = v > 0 ? Math.max(4, (v / maxVal) * plotH) : 2;
+          const x = padL + i * barSlot + (barSlot - barW) / 2;
+          const y = padT + plotH - barH;
+          const isPeak = v > 0 && v === peakValue;
+          const fill = v === 0 ? 'rgba(30,36,56,0.65)' : (isPeak ? 'url(#gradMagenta)' : 'url(#gradCyan)');
+          bars += `
+            <g class="chart-bar-group" style="cursor:pointer;" data-label="${labels[i].key}" data-val="${v}">
+              <rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${fill}" rx="1.5"
+                ${v > 0 ? `filter="${isPeak ? 'url(#glowM)' : 'url(#glowC)'}"` : ''}></rect>
+              ${values.length <= 10 && v > 0 ? `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" fill="${isPeak ? '#ff6699' : '#7ef9ff'}" font-size="9.5" font-weight="700">${v}</text>` : ''}
+              ${labels[i].short ? `<text x="${x + barW / 2}" y="${h - 8}" text-anchor="middle" fill="#7a86a8" font-size="9">${labels[i].short}</text>` : ''}
+            </g>
+          `;
+        });
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:100%;overflow:visible;">
+            <defs>
+              <linearGradient id="gradCyan" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00f0ff" />
+                <stop offset="100%" stop-color="#005577" stop-opacity="0.5" />
+              </linearGradient>
+              <linearGradient id="gradMagenta" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff0055" />
+                <stop offset="100%" stop-color="#b400ff" stop-opacity="0.65" />
+              </linearGradient>
+              <filter id="glowC" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#00f0ff" flood-opacity="0.55" />
+              </filter>
+              <filter id="glowM" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.8" flood-color="#ff0055" flood-opacity="0.7" />
+              </filter>
+            </defs>
+            ${gridLines}
+            ${bars}
+          </svg>
+        `;
+
+        $('chart-summary').firstElementChild.textContent = summaryText;
+        $('chart-peak').textContent = peakText;
+
+        container.querySelectorAll('.chart-bar-group').forEach(g => {
+          const inspect = () => {
+            $('chart-summary').firstElementChild.textContent = `${g.dataset.label} :: ${g.dataset.val} 次`;
+          };
+          g.addEventListener('mouseenter', inspect);
+          g.addEventListener('click', inspect);
+        });
+      }
+
+      /* ======================== 终端日志 ======================== */
+      function renderLogList() {
+        const listEl = $('log-list');
+        const filterTag = $('filter-tag').value;
+        const keyword = $('filter-search').value.trim().toLowerCase();
+
+        const intervalMap = new Map();
+        for (let i = 0; i < records.length; i++) {
+          const curr = records[i], prev = records[i + 1];
+          intervalMap.set(curr.id, prev ? `+${formatInterval(curr.timestamp - prev.timestamp, false)}` : 'INIT');
+        }
+
+        const filtered = records.filter(r => {
+          if (filterTag && !(r.tags || []).includes(filterTag)) return false;
+          if (keyword) {
+            const hay = `${formatDateTime(r.timestamp)} ${(r.note || '')} ${(r.tags || []).join(' ')}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        });
+
+        $('log-count-badge').textContent = `${filtered.length} / ${records.length} RECORDS`;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div style="padding:36px 12px;text-align:center;font-size:12px;color:#6c7a96;border:1px dashed rgba(0,240,255,0.22);">[EMPTY] 暂无匹配记录。点击上方 <span style="color:#67f5ff;">[ +1 LOG EVENT ]</span> 开始记录。</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((r, idx) => {
+          const [datePart, timePart] = formatDateTime(r.timestamp).split(' ');
+          const gap = intervalMap.get(r.id) || '--';
+          const durText = typeof r.duration === 'number' && r.duration > 0 ? `${r.duration}m` : '--';
+          const tagsHtml = (r.tags || []).map(t => `<span class="pill-tag">#${escapeHtml(t)}</span>`).join('');
+          const noteHtml = r.note ? `<div class="log-note">${escapeHtml(r.note)}</div>` : '';
+
+          return `
+            <article class="log-item">
+              <div class="log-top">
+                <div class="log-meta">
+                  <span style="font-size:10px;color:#64748b;">#${String(filtered.length - idx).padStart(3, '0')}</span>
+                  <span style="color:#67f5ff;font-weight:700;">${datePart}</span>
+                  <span style="color:#ffffff;font-weight:700;">${timePart}</span>
+                  <span class="pill-dur">DUR: ${durText}</span>
+                  <span class="pill-gap">GAP: ${gap}</span>
+                </div>
+                <div class="log-ops">
+                  <button type="button" data-action="edit" data-id="${r.id}" class="btn-mini">编辑</button>
+                  <button type="button" data-action="delete" data-id="${r.id}" class="btn-mini btn-mini-del">删除</button>
+                </div>
+              </div>
+              ${tagsHtml ? `<div class="chip-wrap" style="margin-top:8px;">${tagsHtml}</div>` : ''}
+              ${noteHtml}
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderTagChips(containerEl, selectedSet) {
+        containerEl.innerHTML = '';
+        DEFAULT_TAGS.forEach(tag => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `tag-chip ${selectedSet.has(tag) ? 'active' : ''}`;
+          btn.textContent = `#${tag}`;
+          btn.addEventListener('click', () => {
+            if (selectedSet.has(tag)) selectedSet.delete(tag);
+            else selectedSet.add(tag);
+            btn.classList.toggle('active');
+          });
+          containerEl.appendChild(btn);
+        });
+      }
+
+      function renderFilterTagOptions() {
+        const select = $('filter-tag');
+        const currentVal = select.value;
+        const tagSet = new Set(DEFAULT_TAGS);
+        records.forEach(r => (r.tags || []).forEach(t => tagSet.add(t)));
+        select.innerHTML = '<option value="">全部标签</option>' +
+          Array.from(tagSet).map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join('');
+        select.value = currentVal;
+      }
+
+      /* ======================== 记录增删改 ======================== */
+      function addRecord({ timestamp, duration, tags, note }) {
+        const rec = {
+          id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          timestamp,
+          duration: duration > 0 ? Math.round(duration) : null,
+          tags: Array.isArray(tags) ? [...tags] : [],
+          note: (note || '').trim()
+        };
+        records.push(rec);
+        saveRecords();
+        refreshAll();
+        return rec;
+      }
+
+      function updateRecord(id, payload) {
+        const idx = records.findIndex(r => r.id === id);
+        if (idx === -1) return;
+        records[idx] = {
+          ...records[idx],
+          timestamp: payload.timestamp,
+          duration: payload.duration > 0 ? Math.round(payload.duration) : null,
+          tags: payload.tags,
+          note: payload.note.trim()
+        };
+        saveRecords();
+        refreshAll();
+      }
+
+      function deleteRecord(id) {
+        records = records.filter(r => r.id !== id);
+        saveRecords();
+        refreshAll();
+        showToast('[DEL] 记录已移除', 'magenta');
+      }
+
+      /* ======================== 计时器 ======================== */
+      function getElapsedMs() {
+        if (!timerState.running || !timerState.startTimestamp) return timerState.accumulatedMs;
+        return timerState.accumulatedMs + (Date.now() - timerState.startTimestamp);
+      }
+
+      function renderTimerUI() {
+        const totalSec = Math.floor(getElapsedMs() / 1000);
+        $('timer-display').textContent = `${pad2(Math.floor(totalSec / 3600))}:${pad2(Math.floor((totalSec % 3600) / 60))}:${pad2(totalSec % 60)}`;
+        const badge = $('timer-status-badge');
+        const toggleBtn = $('btn-timer-toggle');
+        const finishBtn = $('btn-timer-finish');
+        const resetBtn = $('btn-timer-reset');
+
+        if (timerState.running) {
+          badge.textContent = 'RUNNING';
+          badge.className = 'badge badge-running';
+          toggleBtn.textContent = 'PAUSE 暂停';
+          finishBtn.disabled = false;
+          resetBtn.classList.remove('hidden');
+        } else if (timerState.accumulatedMs > 0) {
+          badge.textContent = 'PAUSED';
+          badge.className = 'badge badge-paused';
+          toggleBtn.textContent = 'RESUME 继续';
+          finishBtn.disabled = false;
+          resetBtn.classList.remove('hidden');
+        } else {
+          badge.textContent = 'IDLE';
+          badge.className = 'badge';
+          toggleBtn.textContent = 'START 计时';
+          finishBtn.disabled = true;
+          resetBtn.classList.add('hidden');
+        }
+      }
+
+      /* ======================== 弹窗 ======================== */
+      function openRecordModal(editId = null) {
+        $('record-form').reset();
+        modalSelectedTags.clear();
+        if (editId) {
+          const rec = records.find(r => r.id === editId);
+          if (!rec) return;
+          $('modal-title').textContent = '>_ EDIT_RECORD // 编辑记录';
+          $('edit-record-id').value = rec.id;
+          $('input-date').value = formatDateKey(rec.timestamp);
+          $('input-time').value = formatTimePart(rec.timestamp);
+          $('input-duration').value = rec.duration || '';
+          $('input-note').value = rec.note || '';
+          (rec.tags || []).forEach(t => modalSelectedTags.add(t));
+        } else {
+          const nowTs = Date.now();
+          $('modal-title').textContent = '>_ MANUAL_ENTRY // 手动补录';
+          $('edit-record-id').value = '';
+          $('input-date').value = formatDateKey(nowTs);
+          $('input-time').value = formatTimePart(nowTs);
+          $('input-duration').value = '';
+          $('input-note').value = '';
+        }
+        renderTagChips($('modal-tags'), modalSelectedTags);
+        $('record-modal').classList.remove('hidden');
+      }
+
+      const closeRecordModal = () => $('record-modal').classList.add('hidden');
+
+      /* ======================== 隐私锁与老板键 ======================== */
+      function renderPinDots() {
+        Array.from($('pin-dots').children).forEach((dot, i) => {
+          dot.classList.toggle('filled', i < pinInputBuffer.length);
+        });
+      }
+
+      function lockApp() {
+        if (!config.pinEnabled || !config.pinHash) return;
+        isUnlocked = false;
+        pinInputBuffer = '';
+        renderPinDots();
+        $('pin-hint').textContent = '请输入 4 位数字 PIN 码解锁本地数据';
+        $('pin-hint').style.color = '#94a3b8';
+        $('pin-lock-overlay').classList.remove('hidden');
+      }
+
+      function unlockApp() {
+        isUnlocked = true;
+        pinInputBuffer = '';
+        $('pin-lock-overlay').classList.add('hidden');
+      }
+
+      function handlePinDigit(digit) {
+        if (isUnlocked || pinInputBuffer.length >= 4) return;
+        pinInputBuffer += digit;
+        renderPinDots();
+        if (pinInputBuffer.length === 4) {
+          if (hashPin(pinInputBuffer) === config.pinHash) {
+            unlockApp();
+            showToast('[AUTH] 解锁成功', 'cyan');
+          } else {
+            $('pin-hint').textContent = 'PIN 码错误，请重试';
+            $('pin-hint').style.color = '#ff5c93';
+            const card = $('pin-card');
+            card.classList.remove('shake-error');
+            void card.offsetWidth;
+            card.classList.add('shake-error');
+            setTimeout(() => { pinInputBuffer = ''; renderPinDots(); }, 340);
+          }
+        }
+      }
+
+      function toggleBossMode(force) {
+        isBossMode = typeof force === 'boolean' ? force : !isBossMode;
+        $('boss-overlay').classList.toggle('hidden', !isBossMode);
+        document.title = isBossMode ? 'SYS://DIAGNOSTIC_MONITOR' : 'SYS://HABIT_TRACKER';
+      }
+
+      function toggleBlurMode() {
+        isBlurMode = !isBlurMode;
+        document.querySelectorAll('.sensitive-val').forEach(el => el.classList.toggle('is-blurred', isBlurMode));
+        $('btn-blur-toggle').textContent = isBlurMode ? '取消模糊' : '模糊';
+      }
+
+      function syncSettingsUI() {
+        $('toggle-pin-lock').checked = config.pinEnabled;
+        $('toggle-auto-lock').checked = config.autoLockOnHide;
+        $('pin-setup-box').classList.toggle('hidden', !config.pinEnabled);
+        $('btn-lock-now').classList.toggle('hidden', !(config.pinEnabled && config.pinHash));
+      }
+
+      function refreshAll() {
+        renderHUD();
+        renderHeatmap();
+        renderChart();
+        renderFilterTagOptions();
+        renderLogList();
+        if (isBlurMode) {
+          document.querySelectorAll('.sensitive-val').forEach(el => el.classList.add('is-blurred'));
+        }
+      }
+
+      /* ======================== 事件绑定 ======================== */
+      function bindEvents() {
+        // 检测微信 / QQ 内置浏览器
+        if (/MicroMessenger|QQ\//i.test(navigator.userAgent)) {
+          $('inapp-banner').classList.remove('hidden');
+        }
+        $('btn-dismiss-inapp').addEventListener('click', () => $('inapp-banner').classList.add('hidden'));
+
+        // 快速打卡
+        $('btn-quick-log').addEventListener('click', () => {
+          const btn = $('btn-quick-log');
+          btn.classList.remove('glitch-active');
+          void btn.offsetWidth;
+          btn.classList.add('glitch-active');
+
+          const durRaw = parseFloat($('quick-duration').value);
+          const rec = addRecord({
+            timestamp: Date.now(),
+            duration: !Number.isNaN(durRaw) && durRaw > 0 ? durRaw : null,
+            tags: Array.from(quickSelectedTags),
+            note: $('quick-note').value
+          });
+          $('quick-note').value = '';
+          $('quick-duration').value = '';
+          quickSelectedTags.clear();
+          renderTagChips($('quick-tags'), quickSelectedTags);
+          showToast(`[OK] EVENT_LOGGED :: ${formatDateTime(rec.timestamp)}`, 'cyan');
+        });
+
+        $('btn-clear-draft').addEventListener('click', () => {
+          quickSelectedTags.clear();
+          $('quick-note').value = '';
+          $('quick-duration').value = '';
+          renderTagChips($('quick-tags'), quickSelectedTags);
+        });
+
+        // 计时器
+        $('btn-timer-toggle').addEventListener('click', () => {
+          if (timerState.running) {
+            timerState.accumulatedMs = getElapsedMs();
+            timerState.running = false;
+            timerState.startTimestamp = null;
+          } else {
+            timerState.running = true;
+            timerState.startTimestamp = Date.now();
+          }
+          saveTimerState();
+          renderTimerUI();
+        });
+
+        $('btn-timer-finish').addEventListener('click', () => {
+          const mins = Math.max(1, Math.round(getElapsedMs() / 60000));
+          const rec = addRecord({
+            timestamp: Date.now(),
+            duration: mins,
+            tags: Array.from(quickSelectedTags),
+            note: $('quick-note').value
+          });
+          timerState = { running: false, startTimestamp: null, accumulatedMs: 0 };
+          saveTimerState();
+          renderTimerUI();
+          $('quick-note').value = '';
+          $('quick-duration').value = '';
+          quickSelectedTags.clear();
+          renderTagChips($('quick-tags'), quickSelectedTags);
+          showToast(`[OK] 计时结束并记录 (${mins}m) :: ${formatTimePart(rec.timestamp)}`, 'magenta');
+        });
+
+        $('btn-timer-reset').addEventListener('click', () => {
+          timerState = { running: false, startTimestamp: null, accumulatedMs: 0 };
+          saveTimerState();
+          renderTimerUI();
+          showToast('[CANCEL] 已重置计时器', 'amber');
+        });
+
+        // 图表 Tab
+        document.querySelectorAll('.chart-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentChartMode = btn.dataset.chartMode;
+            document.querySelectorAll('.chart-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderChart();
+          });
+        });
+
+        // 筛选与日志操作
+        $('filter-tag').addEventListener('change', renderLogList);
+        $('filter-search').addEventListener('input', renderLogList);
+        $('log-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          if (btn.dataset.action === 'edit') openRecordModal(btn.dataset.id);
+          else if (btn.dataset.action === 'delete' && confirm('确认删除这条历史记录？')) deleteRecord(btn.dataset.id);
+        });
+
+        // 手动补录 / 编辑
+        $('btn-open-manual').addEventListener('click', () => openRecordModal(null));
+        $('btn-close-modal').addEventListener('click', closeRecordModal);
+        $('btn-cancel-modal').addEventListener('click', closeRecordModal);
+        $('record-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = $('input-date').value;
+          const timeVal = $('input-time').value;
+          if (!dateVal || !timeVal) return;
+          const ts = new Date(`${dateVal}T${timeVal.length === 5 ? timeVal + ':00' : timeVal}`).getTime();
+          if (Number.isNaN(ts)) { showToast('[ERR] 日期时间格式无效', 'magenta'); return; }
+          const durVal = parseFloat($('input-duration').value);
+          const editId = $('edit-record-id').value;
+          const payload = {
+            timestamp: ts,
+            duration: !Number.isNaN(durVal) && durVal > 0 ? durVal : null,
+            tags: Array.from(modalSelectedTags),
+            note: $('input-note').value
+          };
+          if (editId) { updateRecord(editId, payload); showToast('[OK] 记录已更新', 'cyan'); }
+          else { addRecord(payload); showToast(`[OK] 补录成功 :: ${formatDateTime(ts)}`, 'cyan'); }
+          closeRecordModal();
+        });
+
+        // 老板键 & 模糊 & 锁定
+        $('btn-boss-key').addEventListener('click', () => toggleBossMode(true));
+        $('boss-restore-btn').addEventListener('click', () => toggleBossMode(false));
+        $('btn-blur-toggle').addEventListener('click', toggleBlurMode);
+        $('btn-lock-now').addEventListener('click', lockApp);
+
+        // 设置弹窗
+        $('btn-open-settings').addEventListener('click', () => { syncSettingsUI(); $('settings-modal').classList.remove('hidden'); });
+        $('btn-close-settings').addEventListener('click', () => $('settings-modal').classList.add('hidden'));
+
+        $('toggle-pin-lock').addEventListener('change', (e) => {
+          if (!e.target.checked) {
+            config.pinEnabled = false;
+            saveConfig();
+            syncSettingsUI();
+            showToast('[CFG] 已关闭 PIN 码隐私锁', 'amber');
+          } else {
+            $('pin-setup-box').classList.remove('hidden');
+            if (config.pinHash) {
+              config.pinEnabled = true;
+              saveConfig();
+              syncSettingsUI();
+              showToast('[CFG] 已启用 PIN 码隐私锁', 'cyan');
+            } else {
+              $('input-new-pin').focus();
+            }
+          }
+        });
+
+        $('btn-save-pin').addEventListener('click', () => {
+          const val = $('input-new-pin').value.trim();
+          if (!/^\d{4}$/.test(val)) { showToast('[ERR] PIN 码必须为 4 位数字', 'magenta'); return; }
+          config.pinHash = hashPin(val);
+          config.pinEnabled = true;
+          saveConfig();
+          $('input-new-pin').value = '';
+          syncSettingsUI();
+          showToast('[OK] 4 位 PIN 码隐私锁已生效', 'cyan');
+        });
+
+        $('toggle-auto-lock').addEventListener('change', (e) => {
+          config.autoLockOnHide = e.target.checked;
+          saveConfig();
+          showToast(config.autoLockOnHide ? '[CFG] 已开启切后台自动锁定' : '[CFG] 已关闭切后台自动锁定', 'cyan');
+        });
+
+        // 导出与导入
+        $('btn-export-json').addEventListener('click', () => {
+          const payload = { app: 'SYS://HABIT_TRACKER', version: 1, exportedAt: new Date().toISOString(), records };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `sys_habit_backup_${formatDateKey(Date.now())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`[OK] 已导出 ${records.length} 条记录`, 'cyan');
+        });
+
+        $('btn-import-trigger').addEventListener('click', () => {
+          $('input-import-file').value = '';
+          $('input-import-file').click();
+        });
+
+        $('input-import-file').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const list = Array.isArray(parsed) ? parsed : parsed.records;
+              if (!Array.isArray(list)) throw new Error('Invalid');
+              const valid = list.filter(r => r && typeof r.timestamp === 'number').map(r => ({
+                id: r.id || `imp_${r.timestamp}_${Math.random().toString(36).slice(2, 6)}`,
+                timestamp: r.timestamp,
+                duration: typeof r.duration === 'number' && r.duration > 0 ? Math.round(r.duration) : null,
+                tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
+                note: typeof r.note === 'string' ? r.note : ''
+              }));
+              if (!confirm(`检测到 ${valid.length} 条记录，点击确定将合并到现有记录（按 ID 去重）。`)) return;
+              const map = new Map();
+              records.forEach(r => map.set(r.id, r));
+              valid.forEach(r => map.set(r.id, r));
+              records = Array.from(map.values());
+              saveRecords();
+              refreshAll();
+              showToast(`[OK] 成功导入 ${valid.length} 条记录`, 'cyan');
+            } catch {
+              showToast('[ERR] JSON 文件格式无效', 'magenta');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        $('btn-wipe-all').addEventListener('click', () => {
+          if (!confirm('确定要清空所有本地记录吗？建议先导出备份。')) return;
+          if (!confirm('二次确认：点击确定后本地记录将立即清零！')) return;
+          records = [];
+          saveRecords();
+          refreshAll();
+          showToast('[WIPE] 本地记录已清空', 'magenta');
+        });
+
+        // PIN 键盘
+        document.querySelectorAll('.pin-key[data-pin]').forEach(btn => {
+          btn.addEventListener('click', () => handlePinDigit(btn.dataset.pin));
+        });
+        $('pin-del-btn').addEventListener('click', () => { pinInputBuffer = pinInputBuffer.slice(0, -1); renderPinDots(); });
+        $('pin-clear-btn').addEventListener('click', () => { pinInputBuffer = ''; renderPinDots(); });
+
+        document.addEventListener('keydown', (e) => {
+          if (!isUnlocked) {
+            if (/^\d$/.test(e.key)) handlePinDigit(e.key);
+            else if (e.key === 'Backspace') { pinInputBuffer = pinInputBuffer.slice(0, -1); renderPinDots(); }
+            return;
+          }
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+            if (e.key === 'Escape') document.activeElement.blur();
+            return;
+          }
+          if (e.key === 'Escape' || e.key.toLowerCase() === 'b') toggleBossMode();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && config.pinEnabled && config.pinHash && config.autoLockOnHide) lockApp();
+        });
+      }
+
+      /* ======================== 初始化 & PWA 注册 ======================== */
+      function init() {
+        loadData();
+        renderTagChips($('quick-tags'), quickSelectedTags);
+        syncSettingsUI();
+        renderTimerUI();
+        refreshAll();
+        bindEvents();
+
+        const tick = () => {
+          const nowStr = formatDateTime(Date.now());
+          $('live-clock').textContent = nowStr;
+          $('boss-clock').textContent = nowStr;
+          updateSinceLast();
+          if (timerState.running) renderTimerUI();
+        };
+        tick();
+        setInterval(tick, 1000);
+
+        if (config.pinEnabled && config.pinHash) lockApp();
+
+        // 注册离线 Service Worker（HTTPS 或 localhost 生效）
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
